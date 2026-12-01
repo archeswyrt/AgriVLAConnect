@@ -85,6 +85,7 @@ class OTA_Handler {
         , m_fw_algorithm()
         , m_fw_checksum()
         , m_fw_checksum_algorithm()
+        , m_fw_updater(nullptr)
         , m_hash()
         , m_total_chunks(0U)
         , m_requested_chunks(0U)
@@ -121,6 +122,10 @@ class OTA_Handler {
     /// Be aware the written partition is not erased so the already written binary firmware data still remains in the flash partition,
     /// shouldn't really matter, because if we start the update process again the partition will be overwritten anyway and a partially written firmware will not be bootable
     inline void Stop_Firmware_Update() {
+        if (m_fw_callback == nullptr || m_fw_updater == nullptr) {
+            return;
+        }
+
         m_watchdog.detach();
         m_fw_updater->reset();
         Logger::log(FW_UPDATE_ABORTED);

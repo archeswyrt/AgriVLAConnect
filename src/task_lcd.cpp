@@ -50,6 +50,16 @@ void allOff()
   updateZones();
 }
 
+void applyLevels(const int (&levels)[3])
+{
+  for (int i = 0; i < 3; i++)
+  {
+    zones.level[i] = levels[i];
+  }
+  lastCmdAt = millis();
+  updateZones();
+}
+
 void handleLine(const String &line)
 {
   if (line == "S")
@@ -62,12 +72,11 @@ void handleLine(const String &line)
   int levels[3];
   if (sscanf(line.c_str(), "A,%d,%d,%d", &levels[0], &levels[1], &levels[2]) == 3)
   {
-    for (int i = 0; i < 3; i++)
+    for (int &level : levels)
     {
-      zones.level[i] = constrain(levels[i], 0, 3);
+      level = constrain(level, 0, 3);
     }
-    lastCmdAt = millis();
-    updateZones();
+    applyLevels(levels);
     Serial.print("OK ACT\r\n");
   }
   else
@@ -100,7 +109,7 @@ void processSerialInput()
 
 void lcd_task(void *pvParameters)
 {
-  const auto zoneQueue = static_cast<QueueHandle_t>(pvParameters);
+  const auto &queues = *static_cast<const TaskQueues *>(pvParameters);
   Wire.begin(SDA_PIN, SCL_PIN);
   lcd.init();
   lcd.backlight();
@@ -115,6 +124,13 @@ void lcd_task(void *pvParameters)
   while (true)
   {
     const uint32_t previousRevision = zones.revision;
+    ActionVector action;
+    if (xQueueReceive(queues.actions, &action, 0) == pdPASS)
+    {
+      applyLevels(action.level);
+      Serial.printf("[Core IoT] Applied action_vector: [%d,%d,%d]\r\n",
+                    action.level[0], action.level[1], action.level[2]);
+    }
     processSerialInput();
     if (AUTO_CLOSE_MS > 0 && (zones.level[0] || zones.level[1] || zones.level[2]) &&
         millis() - lastCmdAt >= AUTO_CLOSE_MS)
@@ -123,7 +139,7 @@ void lcd_task(void *pvParameters)
     }
     if (zones.revision != previousRevision)
     {
-      xQueueOverwrite(zoneQueue, &zones);
+      xQueueOverwrite(queues.zoneState, &zones);
     }
     vTaskDelay(pdMS_TO_TICKS(10));
   }

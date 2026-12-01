@@ -6,8 +6,8 @@
 
 namespace
 {
-constexpr char WIFI_SSID[] = "giahuy";
-constexpr char WIFI_PASSWORD[] = "12345678";
+constexpr char WIFI_SSID[] = "DucHanh";
+constexpr char WIFI_PASSWORD[] = "19052022";
 constexpr uint32_t WIFI_RETRY_INTERVAL = 10000U;
 }
 
