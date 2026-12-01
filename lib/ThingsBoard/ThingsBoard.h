@@ -1614,9 +1614,7 @@ class ThingsBoardSized {
           Logger::log(RPC_METHOD_NULL);
           continue;
         }
-        // Strncmp returns the ascii value difference of the ascii characters that are different,
-        // meaning 0 is the same string and less and more than 0 is the difference in ascci values between the 2 chararacters.
-        else if (strncmp(subscribedMethodName, methodName, strlen(subscribedMethodName)) != 0) {
+        else if (strcmp(subscribedMethodName, methodName) != 0) {
           continue;
         }
 
